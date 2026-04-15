@@ -5,7 +5,20 @@ import multer from "multer";
 import path from "path";
 
 const app = express();
-const upload = multer({ dest: "uploads/" });
+
+// carpetas
+const UPLOADS_DIR = "uploads/";
+const AUDIOS_DIR = "audios/";
+
+// crear carpetas si no existen
+if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR);
+if (!fs.existsSync(AUDIOS_DIR)) fs.mkdirSync(AUDIOS_DIR);
+
+// servir audios públicamente
+app.use("/audio", express.static(AUDIOS_DIR));
+
+// multer
+const upload = multer({ dest: UPLOADS_DIR });
 
 app.post("/convert", upload.single("audio"), (req, res) => {
   if (!req.file) {
@@ -13,9 +26,12 @@ app.post("/convert", upload.single("audio"), (req, res) => {
   }
 
   const inputPath = req.file.path;
-  const outputPath = `${inputPath}.ogg`;
 
-  // ️ Conversión correcta para WhatsApp voice note
+  // nombre único
+  const fileName = `voice_${Date.now()}.ogg`;
+  const outputPath = path.join(AUDIOS_DIR, fileName);
+
+  //  conversión correcta para WhatsApp
   const command = `ffmpeg -i ${inputPath} -c:a libopus -b:a 64k -vbr on -f ogg ${outputPath}`;
 
   exec(command, (error) => {
@@ -24,9 +40,15 @@ app.post("/convert", upload.single("audio"), (req, res) => {
       return res.status(500).send("Error converting file");
     }
 
-    res.download(outputPath, "voice.ogg", () => {
-      fs.unlinkSync(inputPath);
-      fs.unlinkSync(outputPath);
+    // borrar original
+    fs.unlinkSync(inputPath);
+
+    // IMPORTANTE: usar dominio real en producción
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+    // devolver URL pública
+    res.json({
+      url: `${baseUrl}/audio/${fileName}`,
     });
   });
 });
