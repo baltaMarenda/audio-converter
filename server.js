@@ -15,8 +15,8 @@ app.post("/convert", upload.single("audio"), (req, res) => {
   const inputPath = req.file.path;
   const outputPath = `${inputPath}.ogg`;
 
-  // ⚠️ Conversión correcta para WhatsApp voice note
-  const command = `ffmpeg -i ${inputPath} -c:a libopus -b:a 64k -vbr on ${outputPath}`;
+  // ️ Conversión correcta para WhatsApp voice note
+  const command = `ffmpeg -i ${inputPath} -c:a libopus -b:a 64k -vbr on -f ogg ${outputPath}`;
 
   exec(command, (error) => {
     if (error) {
